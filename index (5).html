@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Bear Chat – app de conversa preto e branco</title>
+<meta name="description" content="Bear Chat: app de conversa em preto e branco para falar com pessoas reais com segurança. Bloqueie, denuncie e converse em tempo real.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+body{background:#000;color:#fff;height:100dvh;overflow:hidden}
+.screen{display:none;height:100dvh;flex-direction:column;position:relative}
+.screen.on{display:flex}
+#cover{background:linear-gradient(135deg,#000 50%,#fff 50%);align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center}
+#cover h1{font-size:34px;letter-spacing:1px;background:#000;padding:2px 14px;border-radius:10px}
+.card{background:#000;border:2px solid #fff;border-radius:16px;padding:16px;width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px}
+input{background:#111;border:1px solid #444;color:#fff;border-radius:12px;padding:13px;font-size:16px;width:100%;outline:none}
+input:focus{border-color:#fff}
+button{background:#fff;color:#000;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;cursor:pointer}
+button.ghost{background:none;color:#fff;font-weight:500;text-decoration:underline;padding:6px}
+#err{color:#ff8a8a;font-size:14px;min-height:18px}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #333}
+header h2{flex:1;font-size:18px}
+header button{padding:8px 12px;font-size:14px}
+#users{overflow-y:auto;flex:1}
+.u{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid #1c1c1c;cursor:pointer}
+.u .n{flex:1}
+.u button{padding:7px 12px;font-size:13px}
+.av{width:42px;height:42px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center;font-weight:800}
+#search{margin:10px 14px;width:calc(100% - 28px)}
+#msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:6px}
+.m{max-width:78%;padding:9px 13px;border-radius:16px;line-height:1.35;word-wrap:break-word;white-space:pre-wrap}
+.m.me{align-self:flex-end;background:#fff;color:#000;border-bottom-right-radius:4px}
+.m.ot{align-self:flex-start;background:#222;border-bottom-left-radius:4px}
+#send{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #333}
+#send button{width:auto;padding:0 18px}
+.empty{padding:30px;text-align:center;color:#888}
+#menu{display:none;position:absolute;right:12px;top:58px;background:#000;border:2px solid #fff;border-radius:14px;overflow:hidden;z-index:5}
+#menu.on{display:block}
+#menu button{display:block;width:100%;background:#000;color:#fff;border-radius:0;border-bottom:1px solid #333;text-align:left;font-weight:500}
+#menu button:last-child{border:0;color:#ff8a8a}
+.foot{padding:10px;text-align:center;border-top:1px solid #222}
+</style>
+</head>
+<body>
+
+<div id="cover" class="screen on">
+  <svg width="150" height="150" viewBox="0 0 120 120" aria-label="Urso branco">
+    <g fill="#fff" stroke="#000" stroke-width="4">
+      <circle cx="30" cy="30" r="15"/><circle cx="90" cy="30" r="15"/>
+      <circle cx="60" cy="66" r="42"/>
+      <ellipse cx="60" cy="82" rx="18" ry="13"/>
+    </g>
+    <circle cx="44" cy="58" r="5" fill="#000"/><circle cx="76" cy="58" r="5" fill="#000"/>
+    <ellipse cx="60" cy="76" rx="6" ry="4.5" fill="#000"/>
+    <path d="M60 81v6M52 90q8 6 16 0" stroke="#000" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </svg>
+  <h1>Bear Chat</h1>
+  <div class="card">
+    <input id="name" placeholder="Nome de usuário" autocomplete="nickname" style="display:none">
+    <input id="email" type="email" placeholder="E-mail" autocomplete="email">
+    <input id="pass" type="password" placeholder="Senha (mín. 6 caracteres)" autocomplete="current-password">
+    <div id="err"></div>
+    <button id="go">Entrar</button>
+    <button class="ghost" id="toggle">Não tenho conta, criar</button>
+  </div>
+</div>
+
+<div id="list" class="screen">
+  <header><h2>Bear Chat</h2><span id="me" style="color:#aaa;font-size:14px"></span><button id="out">Sair</button></header>
+  <input id="search" placeholder="Buscar pessoas...">
+  <div id="users"></div>
+  <div class="foot"><button class="ghost" id="blbtn">Ver bloqueados</button></div>
+</div>
+
+<div id="chat" class="screen">
+  <header><button id="back">←</button><h2 id="who"></h2><button id="more">⋯</button></header>
+  <div id="menu">
+    <button id="rep">Denunciar</button>
+    <button id="clr">Limpar conversa</button>
+    <button id="blk">Bloquear</button>
+  </div>
+  <div id="msgs"></div>
+  <form id="send"><input id="txt" placeholder="Mensagem..." maxlength="1000" autocomplete="off"><button>Enviar</button></form>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getFirestore, collection, doc, setDoc, getDoc, deleteDoc, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const app = initializeApp({
+  apiKey: "AIzaSyAlK5D3TeMVyVvAks2bW8Rl-X-4LJZUJok",
+  authDomain: "bear-chat-cc5e6.firebaseapp.com",
+  projectId: "bear-chat-cc5e6",
+  storageBucket: "bear-chat-cc5e6.firebasestorage.app",
+  messagingSenderId: "713457547414",
+  appId: "1:713457547414:web:cd0c1fe9240f55e3d12ab7"
+});
+const auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const show = id => document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+
+let signup = false, users = [], blocked = {}, showBl = false, cur = null;
+let unsubUsers, unsubMsgs, unsubBl;
+
+$('toggle').onclick = () => {
+  signup = !signup;
+  $('name').style.display = signup ? '' : 'none';
+  $('go').textContent = signup ? 'Criar conta' : 'Entrar';
+  $('toggle').textContent = signup ? 'Já tenho conta, entrar' : 'Não tenho conta, criar';
+  $('err').textContent = '';
+};
+
+const erros = {
+  'auth/invalid-email': 'E-mail inválido.',
+  'auth/email-already-in-use': 'Esse e-mail já tem conta.',
+  'auth/weak-password': 'Senha fraca: use pelo menos 6 caracteres.',
+  'auth/invalid-credential': 'E-mail ou senha incorretos.',
+  'auth/operation-not-allowed': 'Ative o login por e-mail/senha no Firebase.',
+  'auth/network-request-failed': 'Sem internet.'
+};
+
+$('go').onclick = async () => {
+  $('err').textContent = '';
+  const email = $('email').value.trim(), pass = $('pass').value, name = $('name').value.trim();
+  try {
+    if (signup) {
+      if (name.length < 2) return $('err').textContent = 'Escolha um nome de usuário.';
+      const c = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(c.user, { displayName: name });
+      await setDoc(doc(db, 'users', c.user.uid), { name, nameLower: name.toLowerCase() });
+    } else {
+      await signInWithEmailAndPassword(auth, email, pass);
+    }
+  } catch (e) { $('err').textContent = erros[e.code] || 'Erro: ' + e.code; }
+};
+
+$('out').onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, u => {
+  [unsubUsers, unsubMsgs, unsubBl].forEach(f => f && f());
+  blocked = {}; showBl = false;
+  if (!u) return show('cover');
+  $('me').textContent = u.displayName || '';
+  show('list');
+  unsubBl = onSnapshot(collection(db, 'users', u.uid, 'blocked'), s => {
+    blocked = {}; s.docs.forEach(d => blocked[d.id] = d.data().name || 'Usuário'); render();
+  });
+  unsubUsers = onSnapshot(query(collection(db, 'users'), orderBy('nameLower')), s => {
+    users = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => x.id !== u.uid);
+    render();
+  });
+});
+
+$('search').oninput = render;
+$('blbtn').onclick = () => { showBl = !showBl; render(); };
+
+function render() {
+  const box = $('users'), q = $('search').value.trim().toLowerCase();
+  box.innerHTML = '';
+  $('blbtn').textContent = showBl ? 'Voltar às conversas' : 'Ver bloqueados';
+  if (showBl) {
+    const ids = Object.keys(blocked);
+    if (!ids.length) { box.innerHTML = '<div class="empty">Você não bloqueou ninguém.</div>'; return; }
+    ids.forEach(id => {
+      const d = document.createElement('div'); d.className = 'u';
+      d.innerHTML = '<div class="n"></div><button>Desbloquear</button>';
+      d.firstChild.textContent = blocked[id];
+      d.lastChild.onclick = () => deleteDoc(doc(db, 'users', auth.currentUser.uid, 'blocked', id));
+      box.appendChild(d);
+    });
+    return;
+  }
+  const l = users.filter(x => !blocked[x.id] && x.nameLower.includes(q));
+  if (!l.length) { box.innerHTML = '<div class="empty">Ninguém por aqui ainda.<br>Chame um amigo para entrar!</div>'; return; }
+  l.forEach(x => {
+    const d = document.createElement('div'); d.className = 'u';
+    d.innerHTML = '<div class="av"></div><div class="n"></div>';
+    d.firstChild.textContent = x.name[0].toUpperCase();
+    d.lastChild.textContent = x.name;
+    d.onclick = () => openChat(x);
+    box.appendChild(d);
+  });
+}
+
+async function openChat(o) {
+  cur = o; $('menu').classList.remove('on');
+  if (unsubMsgs) unsubMsgs();
+  const me = auth.currentUser.uid, id = [me, o.id].sort().join('_');
+  $('who').textContent = o.name; $('msgs').innerHTML = '';
+  show('chat');
+  let at = null;
+  try { const c = await getDoc(doc(db, 'users', me, 'cleared', o.id)); if (c.exists()) at = c.data().at; } catch (e) {}
+  const col = collection(db, 'chats', id, 'messages');
+  const q = at ? query(col, where('t', '>', at), orderBy('t'), limit(200)) : query(col, orderBy('t'), limit(200));
+  unsubMsgs = onSnapshot(q, s => {
+    const box = $('msgs'); box.innerHTML = '';
+    s.docs.forEach(d => {
+      const m = d.data(), e = document.createElement('div');
+      e.className = 'm ' + (m.from === me ? 'me' : 'ot');
+      e.textContent = m.text; box.appendChild(e);
+    });
+    box.scrollTop = box.scrollHeight;
+  });
+  $('send').onsubmit = async ev => {
+    ev.preventDefault();
+    const text = $('txt').value.trim(); if (!text) return;
+    $('txt').value = '';
+    try { await addDoc(col, { from: me, text, t: serverTimestamp() }); }
+    catch (e) { alert('Não foi possível enviar. Essa pessoa pode ter te bloqueado.'); }
+  };
+}
+
+$('back').onclick = () => { if (unsubMsgs) unsubMsgs(); $('menu').classList.remove('on'); show('list'); };
+$('more').onclick = () => $('menu').classList.toggle('on');
+
+$('blk').onclick = async () => {
+  if (!confirm('Bloquear ' + cur.name + '? Ela não aparece mais para você e não consegue te enviar mensagens.')) return;
+  await setDoc(doc(db, 'users', auth.currentUser.uid, 'blocked', cur.id), { name: cur.name });
+  $('back').onclick();
+};
+
+$('rep').onclick = async () => {
+  const reason = prompt('Conte o que aconteceu (máx. 500 letras):');
+  if (!reason || !reason.trim()) return;
+  const me = auth.currentUser.uid;
+  try {
+    await addDoc(collection(db, 'reports'), { from: me, reported: cur.id, chatId: [me, cur.id].sort().join('_'), reason: reason.trim().slice(0, 500), t: serverTimestamp() });
+    alert('Denúncia enviada. Obrigado por ajudar a manter o Bear Chat seguro.');
+  } catch (e) { alert('Não foi possível enviar a denúncia.'); }
+  $('menu').classList.remove('on');
+};
+
+$('clr').onclick = async () => {
+  if (!confirm('Limpar esta conversa só para você?')) return;
+  await setDoc(doc(db, 'users', auth.currentUser.uid, 'cleared', cur.id), { at: serverTimestamp() });
+  openChat(cur);
+};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+</script>
+</body>
+</html>
