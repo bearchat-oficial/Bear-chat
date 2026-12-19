@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Bear Chat</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:#000;color:#fff;font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input{font:inherit}
+.screen{display:none;height:100%;flex-direction:column;max-width:520px;margin:0 auto;position:relative}
+.screen.on{display:flex}
+#cover{background:linear-gradient(135deg,#000 50%,#fff 50%);align-items:center;justify-content:center;text-align:center;padding:24px;max-width:none}
+#cover h1{margin:8px 0 2px;font-size:2rem;letter-spacing:.04em;color:#fff;mix-blend-mode:difference}
+#cover p.s{margin:0 0 20px;color:#fff;mix-blend-mode:difference}
+.card{background:#000;border:2px solid #fff;border-radius:18px;padding:16px;width:min(330px,100%);text-align:left}
+.card input[type=text],.card input[type=email],.card input[type=password]{width:100%;padding:12px;border-radius:12px;border:1px solid #fff;background:#000;color:#fff;margin-bottom:10px}
+.card label{display:flex;gap:8px;font-size:.8rem;margin-bottom:10px;align-items:flex-start}
+.btn{width:100%;padding:12px;border-radius:12px;border:2px solid #fff;background:#fff;color:#000;font-weight:700;cursor:pointer}
+.link{background:none;border:0;color:#fff;text-decoration:underline;cursor:pointer;margin-top:10px;width:100%}
+.err{color:#ff8a8a;font-size:.85rem;min-height:1.1em;margin:0 0 8px}
+header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #333}
+header h2{margin:0;font-size:1.15rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ib{background:none;border:0;color:#fff;font-size:1.3rem;cursor:pointer;padding:4px 8px}
+.av{width:46px;height:46px;border-radius:50%;background:#fff;color:#000;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.sbar{padding:10px 14px;border-bottom:1px solid #333}
+.sbar input{width:100%;padding:11px 14px;border-radius:22px;border:1px solid #fff;background:#000;color:#fff}
+.list{flex:1;overflow-y:auto}
+.row{display:flex;gap:12px;align-items:center;padding:12px 14px;cursor:pointer;border-bottom:1px solid #1a1a1a}
+.row .t{flex:1;min-width:0}
+.row b{display:block}
+.row span{color:#8a8a8a;font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:78%;padding:9px 13px;border-radius:18px;line-height:1.35;word-wrap:break-word}
+.m.me{align-self:flex-end;background:#fff;color:#000}
+.m.th{align-self:flex-start;background:#000;border:1px solid #fff}
+.note{align-self:center;font-size:.75rem;color:#8a8a8a;text-align:center;padding:6px 12px}
+.bar{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #333}
+.bar input{flex:1;padding:12px 14px;border-radius:22px;border:1px solid #fff;background:#000;color:#fff}
+.bar button{border-radius:22px;border:0;background:#fff;color:#000;font-weight:700;padding:0 18px;cursor:pointer}
+.menu{display:none;position:absolute;right:12px;top:56px;background:#000;border:1px solid #fff;border-radius:12px;overflow:hidden;z-index:5}
+.menu button{display:block;width:100%;background:none;border:0;color:#fff;padding:12px 18px;text-align:left;cursor:pointer}
+.menu button+button{border-top:1px solid #333}
+.safe{padding:8px 14px;font-size:.78rem;color:#8a8a8a;border-bottom:1px solid #1a1a1a}
+</style>
+</head>
+<body>
+
+<div id="cover" class="screen on">
+  <svg width="150" height="150" viewBox="0 0 200 200" aria-label="Urso branco">
+    <circle cx="48" cy="52" r="26" fill="#fff" stroke="#000" stroke-width="6"/>
+    <circle cx="152" cy="52" r="26" fill="#fff" stroke="#000" stroke-width="6"/>
+    <circle cx="48" cy="52" r="11" fill="#000"/><circle cx="152" cy="52" r="11" fill="#000"/>
+    <circle cx="100" cy="108" r="74" fill="#fff" stroke="#000" stroke-width="6"/>
+    <ellipse cx="100" cy="132" rx="32" ry="24" fill="#fff" stroke="#000" stroke-width="5"/>
+    <circle cx="72" cy="92" r="8" fill="#000"/><circle cx="128" cy="92" r="8" fill="#000"/>
+    <ellipse cx="100" cy="120" rx="11" ry="8" fill="#000"/>
+    <path d="M100 128v10M88 142q12 10 24 0" stroke="#000" stroke-width="5" fill="none" stroke-linecap="round"/>
+  </svg>
+  <h1>BEAR CHAT</h1>
+  <p class="s">Converse com segurança</p>
+  <div class="card">
+    <input id="nome" type="text" placeholder="Nome de usuário" maxlength="20" autocomplete="off">
+    <input id="email" type="email" placeholder="E-mail" autocomplete="email">
+    <input id="senha" type="password" placeholder="Senha (mín. 6 caracteres)" autocomplete="current-password">
+    <label id="idadeL"><input type="checkbox" id="idade"> Tenho 13 anos ou mais e aceito as regras de respeito do Bear Chat.</label>
+    <p class="err" id="err"></p>
+    <button class="btn" id="ok">Criar conta</button>
+    <button class="link" id="troca">Já tenho conta</button>
+  </div>
+</div>
+
+<div id="home" class="screen">
+  <header><h2 id="oi">Mensagens</h2><button class="ib" id="sair" title="Sair">⎋</button></header>
+  <div class="safe">🔒 Seu e-mail nunca aparece para outras pessoas. Você pode bloquear e denunciar quando quiser.</div>
+  <div class="sbar"><input id="busca" placeholder="Buscar pessoas pelo nome de usuário" autocomplete="off"></div>
+  <div class="list" id="list"></div>
+</div>
+
+<div id="chat" class="screen">
+  <header>
+    <button class="ib" id="voltar">←</button>
+    <h2 id="cnome"></h2>
+    <button class="ib" id="mbtn">⋮</button>
+  </header>
+  <div class="menu" id="menu">
+    <button id="bloq">Bloquear</button>
+    <button id="den">Denunciar</button>
+  </div>
+  <div class="msgs" id="msgs"></div>
+  <form class="bar" id="form" onsubmit="return false">
+    <input id="txt" placeholder="Mensagem..." autocomplete="off" maxlength="500">
+    <button id="env">Enviar</button>
+  </form>
+</div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,createUserWithEmailAndPassword,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,addDoc,collection,query,where,orderBy,limit,onSnapshot,getDocs,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+/* COLE AQUI as configurações do seu projeto Firebase */
+const firebaseConfig = {
+  apiKey: "AIzaSyAlK5D3TeMVyVvAks2bW8Rl-X-4LJZUJok",
+  authDomain: "bear-chat-cc5e6.firebaseapp.com",
+  projectId: "bear-chat-cc5e6",
+  storageBucket: "bear-chat-cc5e6.firebasestorage.app",
+  messagingSenderId: "713457547414",
+  appId: "1:713457547414:web:cd0c1fe9240f55e3d12ab7"
+};
+
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
+const $=i=>document.getElementById(i);
+const show=id=>["cover","home","chat"].forEach(x=>$(x).classList.toggle("on",x===id));
+const palavras=["porra","caralho","puta","viado","vadia","arrombado","idiota"];
+const limpa=t=>palavras.reduce((s,p)=>s.replace(new RegExp(p,"gi"),"***"),t);
+let me=null,meName="",modo="criar",unsubList=null,unsubMsgs=null,atual=null,euBloqueei=false;
+const cidOf=(a,b)=>[a,b].sort().join("_");
+
+$("troca").onclick=()=>{
+  modo=modo==="criar"?"entrar":"criar";
+  $("nome").style.display=$("idadeL").style.display=modo==="criar"?"":"none";
+  $("ok").textContent=modo==="criar"?"Criar conta":"Entrar";
+  $("troca").textContent=modo==="criar"?"Já tenho conta":"Criar uma conta";
+  $("err").textContent="";
+};
+$("ok").onclick=async()=>{
+  const email=$("email").value.trim(),senha=$("senha").value,nome=$("nome").value.trim();
+  $("err").textContent="";
+  try{
+    if(modo==="criar"){
+      if(!/^[A-Za-z0-9_.]{3,20}$/.test(nome))return $("err").textContent="Nome: 3 a 20 letras, números, _ ou .";
+      if(!$("idade").checked)return $("err").textContent="Você precisa aceitar para continuar.";
+      const q=await getDocs(query(collection(db,"users"),where("nameLower","==",nome.toLowerCase()),limit(1)));
+      if(!q.empty)return $("err").textContent="Esse nome já existe. Escolha outro.";
+      const c=await createUserWithEmailAndPassword(auth,email,senha);
+      await setDoc(doc(db,"users",c.user.uid),{name:nome,nameLower:nome.toLowerCase(),createdAt:serverTimestamp()});
+    }else{
+      await signInWithEmailAndPassword(auth,email,senha);
+    }
+  }catch(e){$("err").textContent="Não foi possível entrar. Confira e-mail e senha.";}
+};
+$("sair").onclick=()=>signOut(auth);
+
+onAuthStateChanged(auth,async u=>{
+  if(unsubList)unsubList();
+  if(!u){me=null;show("cover");return}
+  me=u.uid;
+  let s=await getDoc(doc(db,"users",me));
+  for(let i=0;i<5&&!s.exists();i++){await new Promise(r=>setTimeout(r,500));s=await getDoc(doc(db,"users",me))}
+  meName=s.exists()?s.data().name:"Você";
+  $("oi").textContent="Olá, "+meName;
+  show("home");listar();
+});
+
+function listar(){
+  unsubList=onSnapshot(query(collection(db,"chats"),where("members","array-contains",me)),snap=>{
+    if($("busca").value.trim())return;
+    const ds=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.updatedAt?.seconds||0)-(a.updatedAt?.seconds||0));
+    const box=$("list");box.textContent="";
+    if(!ds.length){const n=document.createElement("div");n.className="note";n.style.padding="30px";n.textContent="Nenhuma conversa ainda. Busque alguém pelo nome de usuário.";box.appendChild(n)}
+    ds.forEach(c=>{
+      const o=c.members.find(x=>x!==me),nm=c.names?.[o]||"Usuário";
+      box.appendChild(linha(nm,c.last||"Diga oi 👋",()=>abrir(o,nm)));
+    });
+  });
+}
+function linha(nome,sub,fn){
+  const r=document.createElement("div");r.className="row";
+  const a=document.createElement("div");a.className="av";a.textContent=nome.charAt(0).toUpperCase();
+  const t=document.createElement("div");t.className="t";
+  const b=document.createElement("b");b.textContent=nome;
+  const s=document.createElement("span");s.textContent=sub;
+  t.append(b,s);r.append(a,t);r.onclick=fn;return r;
+}
+let bt;
+$("busca").addEventListener("input",()=>{
+  clearTimeout(bt);
+  const q=$("busca").value.trim().toLowerCase();
+  if(!q){listar();return}
+  bt=setTimeout(async()=>{
+    const r=await getDocs(query(collection(db,"users"),where("nameLower",">=",q),where("nameLower","<=",q+"\uf8ff"),limit(10)));
+    const box=$("list");box.textContent="";
+    r.docs.filter(d=>d.id!==me).forEach(d=>box.appendChild(linha(d.data().name,"Toque para conversar",()=>{$("busca").value="";abrir(d.id,d.data().name)})));
+    if(!box.children.length){const n=document.createElement("div");n.className="note";n.textContent="Ninguém encontrado.";box.appendChild(n)}
+  },300);
+});
+
+async function abrir(outro,nome){
+  atual={id:outro,nome,cid:cidOf(me,outro)};
+  $("cnome").textContent=nome;$("menu").style.display="none";
+  const b=await getDoc(doc(db,"blocks",me+"_"+outro));euBloqueei=b.exists();
+  $("form").style.display=euBloqueei?"none":"flex";
+  await setDoc(doc(db,"chats",atual.cid),{members:[me,outro],names:{[me]:meName,[outro]:nome}},{merge:true});
+  if(unsubMsgs)unsubMsgs();
+  unsubMsgs=onSnapshot(query(collection(db,"chats",atual.cid,"messages"),orderBy("at"),limit(200)),snap=>{
+    const box=$("msgs");box.textContent="";
+    nota("🔒 Nunca compartilhe senhas ou dados pessoais. Você pode bloquear ou denunciar no menu ⋮.");
+    if(euBloqueei)nota("Você bloqueou essa pessoa.");
+    snap.docs.forEach(d=>{const m=d.data(),e=document.createElement("div");e.className="m "+(m.from===me?"me":"th");e.textContent=m.text;box.appendChild(e)});
+    box.scrollTop=box.scrollHeight;
+  });
+  show("chat");
+}
+function nota(t){const n=document.createElement("div");n.className="note";n.textContent=t;$("msgs").appendChild(n)}
+$("voltar").onclick=()=>{if(unsubMsgs)unsubMsgs();unsubMsgs=null;show("home")};
+
+async function enviar(){
+  const t=limpa($("txt").value.trim());if(!t||!atual)return;
+  $("txt").value="";
+  try{
+    await addDoc(collection(db,"chats",atual.cid,"messages"),{from:me,text:t,at:serverTimestamp()});
+    await setDoc(doc(db,"chats",atual.cid),{last:t.slice(0,60),updatedAt:serverTimestamp()},{merge:true});
+  }catch(e){nota("Não foi possível enviar essa mensagem.")}
+}
+$("env").onclick=enviar;
+$("txt").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();enviar()}});
+$("mbtn").onclick=()=>{const m=$("menu");m.style.display=m.style.display==="block"?"none":"block"};
+$("bloq").onclick=async()=>{
+  await setDoc(doc(db,"blocks",me+"_"+atual.id),{a:me,b:atual.id,at:serverTimestamp()});
+  $("menu").style.display="none";euBloqueei=true;$("form").style.display="none";nota("Pessoa bloqueada.");
+};
+$("den").onclick=async()=>{
+  await addDoc(collection(db,"reports"),{from:me,about:atual.id,cid:atual.cid,at:serverTimestamp()});
+  $("menu").style.display="none";nota("Denúncia enviada. Obrigado por ajudar a manter o Bear Chat seguro.");
+};
+</script>
+</body>
+</html>
